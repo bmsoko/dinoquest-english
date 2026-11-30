@@ -178,8 +178,10 @@ _UNIT4_ITEMS = [
 ]
 
 from .starters_content import STARTERS_LISTENING, STARTERS_READING_WRITING  # noqa: E402
+from .testprep_units456 import UNITS456  # noqa: E402
 
 TOPICS = {
+    "units456": UNITS456,
     "unit4": {"title": "Unit 4 · Family & Homes", "emoji": "🏠", "minutes": 6, "items": _UNIT4_ITEMS},
     "starters_listening": STARTERS_LISTENING,
     "starters_rw": STARTERS_READING_WRITING,

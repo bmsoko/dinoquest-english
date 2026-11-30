@@ -207,10 +207,58 @@ def test_endpoints():
     print("ok: test_endpoints")
 
 
+def test_units456_integrity():
+    from app.testprep_builder import assemble_paper, topic_layout
+    from app.testprep_content import TOPICS
+
+    meta = TOPICS["units456"]
+    order, counts = topic_layout(meta)
+    assert set(counts) == set(order)
+    pool = {}
+    for it in meta["items"]:
+        assert it["section"] in order, it
+        assert it["prompt"]
+        p, f = it["payload"], it["format"]
+        pool[it["section"]] = pool.get(it["section"], 0) + 1
+        if f in ("listen_pick", "mcq"):
+            assert p["answer"] in p["options"] and len(set(p["options"])) == len(p["options"]), it
+        elif f == "gap_bank":
+            assert len(p["bank"]) > len(p["sentences"]), "bank needs distractors"
+            for s in p["sentences"]:
+                assert s["answer"] in p["bank"] and "___" in s["text"], it
+        elif f == "match":
+            assert len(p["pairs"]) >= 2
+        elif f == "order":
+            assert " ".join(p["tokens"]) == p["answer"], it
+        elif f == "reading":
+            assert p["passage"] and len(p["questions"]) >= 2
+            for q in p["questions"]:
+                assert q["answer"] in q["options"], it
+        elif f == "spell_letters":
+            assert p["emoji"] and p["answer"].isalpha() and len(set(p["answer"])) > 1, it
+        else:
+            raise AssertionError(f"unknown format {f}")
+    for section, need in counts.items():
+        assert pool.get(section, 0) >= 2 * need, (section, pool.get(section, 0), need)
+
+    class Row:
+        def __init__(self, i, it):
+            self.id, self.section, self.format, self.prompt = i, it["section"], it["format"], it["prompt"]
+            import json
+            self.payload, self.active = json.dumps(it["payload"]), True
+
+    rows = [Row(i, it) for i, it in enumerate(meta["items"])]
+    paper = assemble_paper(rows, counts, order)
+    assert [s["section"] for s in paper] == order
+    assert all(len(s["items"]) == counts[s["section"]] for s in paper)
+    print("ok: test_units456_integrity")
+
+
 if __name__ == "__main__":
     test_testitem_model_fields()
     test_content_integrity()
     test_starters_integrity()
+    test_units456_integrity()
     test_assemble_paper()
     test_grant_rewards()
     test_endpoints()  # must be last: reloads modules
